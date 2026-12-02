@@ -59,6 +59,11 @@ export const navBarConfig: NavBarConfig = {
 					url: "https://tool.temperaturetw.top",
 					external: true,
 				},
+				{
+					name: "图床",
+					url: "https://image.temperaturetw.top",
+					external: true,
+				}
 			],
 		},
 		{

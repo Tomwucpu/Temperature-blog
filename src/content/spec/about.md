@@ -6,14 +6,14 @@
 
 ## 💡 基本信息
 
-- **昵称**：[Temperature]
-- **职业**：[学生]
-- **爱好**：[编程 / 听音乐 / 乒乓球]
+- **昵称**：Temperature
+- **职业**：学生
+- **爱好**：编程 / 听音乐 / 乒乓球 / 跑步
 
 ## 🛠️ 技能与工具
 
-- **主要技术栈**：Astro, Vue, Tailwind CSS, TypeScript
-- **后端/运维**：Node.js, Cloudflare, Docker, SpringBoot, SpringCloud, MySQL, Redis, Nginx 
+- **主要技术栈**：Astro, Vue, React, Tailwind CSS, TypeScript, java
+- **后端**：Node.js, SpringBoot, SpringCloud, MySQL, Redis, RabbitMQ, Nginx, Docker 
 - **其他兴趣**：UI/UX 设计、折腾各类有趣的小工具
 
 ## 🌟 关于本站
