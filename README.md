@@ -2,7 +2,7 @@
 
 基于 [Fuwari](https://github.com/saicaca/fuwari) 二次开发的个人博客项目，使用 `Astro 5`、`Svelte 5`、`Tailwind CSS` 与 `TypeScript` 构建。这个仓库已经不是单纯的主题示例，而是一个带有评论、统计、搜索、音乐播放器、随机壁纸和显示设置的实际站点工程。
 
-当前代码里的默认站点语言是 `zh_CN`，当前构建与部署链路以 `Cloudflare Workers + Wrangler` 为主。
+当前代码里的默认站点语言是 `zh_CN`，构建与部署链路为 `Astro + @astrojs/cloudflare`：代码推送到 `main` 后由 `Cloudflare Workers Builds` 自动构建并部署。
 
 ## 功能概览
 
@@ -58,6 +58,7 @@
 │  ├─ utils/                       # 工具函数
 │  └─ config.ts                    # 站点主配置
 ├─ tests/                          # 当前仓库内的 Node 侧测试
+├─ .nvmrc                          # Node 版本（22）
 ├─ astro.config.mjs                # Astro 集成与 Markdown 配置
 ├─ frontmatter.json                # Front Matter CMS 配置
 ├─ wrangler.jsonc                  # Cloudflare Workers 部署配置
@@ -105,7 +106,7 @@ pnpm preview
 | `pnpm type-check` | 执行 `tsc --noEmit --isolatedDeclarations` |
 | `pnpm build` | 构建站点并生成 `Pagefind` 搜索索引 |
 | `pnpm preview` | 先构建，再通过 `wrangler dev` 本地预览 |
-| `pnpm deploy` | 构建后发布到 Cloudflare |
+| `pnpm deploy` | 构建后手动发布到 Cloudflare（自动构建不可用时的兜底） |
 | `pnpm cf-typegen` | 生成 Wrangler 相关类型定义 |
 | `pnpm new-post -- <name>` | 创建新文章模板 |
 | `pnpm format` | 使用 Biome 格式化 `src` |
@@ -188,11 +189,75 @@ lang: ''
 
 ## 部署
 
-当前构建配置使用的是 `@astrojs/cloudflare` 适配器，部署命令为：
+生产环境托管在 Cloudflare Workers，由 **Cloudflare Workers Builds** 负责构建与发布：推送到 `main` 分支后自动构建并上传，无需本地执行 `wrangler deploy`。
+
+### 自动部署（Workers Builds）
+
+在 Cloudflare 控制台完成一次接入，配置会保存在 Worker 上：
+
+1. 进入 **Workers & Pages** → 选择 Worker `temperature-blog`（名称需与 [wrangler.jsonc](./wrangler.jsonc) 的 `name` 一致）→ **Settings** → **Build**。
+2. 点击 **Connect**，授权 GitHub 并选择仓库 `Tomwucpu/Temperature`。
+3. 填写构建参数：
+
+| 配置项 | 值 |
+| --- | --- |
+| Production branch | `main` |
+| Build command | `pnpm run build` |
+| Deploy command | `pnpm exec wrangler deploy` |
+| Root directory | 留空（仓库根目录） |
+| `NODE_VERSION` | `22` |
+| `PNPM_VERSION` | `9.14.4` |
+
+4. 保存后 Cloudflare 会用当前 `main` 触发一次构建，日志可在 Worker 的 **Deployments** 中查看。
+5. 如需保持「仅 main 部署」，在 **Build** 设置中关闭非生产分支构建；PR 的质量检查仍由 [.github/workflows/build.yml](./.github/workflows/build.yml) 执行 `pnpm astro check`。
+
+自动部署的执行顺序：
+
+```text
+git push origin main
+  └─ Cloudflare 检出仓库
+     └─ 安装依赖（识别 pnpm-lock.yaml 与 package.json 的 packageManager）
+        └─ pnpm run build（astro build && pagefind --site dist）
+           └─ pnpm exec wrangler deploy（读取 wrangler.jsonc）
+              └─ Worker temperature-blog：dist/_worker.js/index.js + ASSETS → dist
+```
+
+自动部署的记录会显示分支与 commit，可用于回溯每次发布对应的代码版本。
+
+### 手动部署（兜底）
+
+自动构建不可用时，仍可在本地发布：
 
 ```bash
 pnpm deploy
 ```
+
+该命令等价于 `pnpm run build && wrangler deploy`，需要本地已通过 `wrangler login` 登录。手动发布产生的记录会标记为「已手动部署」。
+
+### 版本回滚
+
+Cloudflare 会保留历史版本，出问题时无需重新构建：
+
+1. 进入 Worker `temperature-blog` → **Deployments**（或 **Versions**）。
+2. 选择上一个可用版本执行 **Rollback**。
+3. 回到本地修正问题并推送 `main`，避免下一次构建再次覆盖。
+
+### 部署排查
+
+| 现象 | 常见原因与处理 |
+| --- | --- |
+| `ERR_PNPM_OUTDATED_LOCKFILE` | `pnpm-lock.yaml` 与 `package.json` 不同步。本地执行 `pnpm install` 后提交更新后的 lockfile。 |
+| 安装阶段报 `only-allow pnpm` | 构建机未按 pnpm 安装。确认仓库包含 `pnpm-lock.yaml`，且 `package.json` 保留 `packageManager` 与 `preinstall` 脚本，不要删除该保护。 |
+| 构建报 Node 版本不兼容 | 检查构建环境变量 `NODE_VERSION=22`；本地 `.nvmrc` 已固定为 22。 |
+| 部署报找不到 `dist/_worker.js/index.js` | 构建未产出 Worker 入口。查看构建日志中 `astro build` 是否失败，确认 `astro.config.mjs` 仍使用 `adapter: cloudflare()`。 |
+| 站点可用但搜索无结果 | Pagefind 索引未生成。确认构建命令为 `pnpm run build`（包含 `pagefind --site dist`），产物中应存在 `dist/pagefind/`。 |
+| 部署记录显示「已手动部署 / Wrangler」 | 该次发布来自本地 `wrangler deploy`。接入 Workers Builds 后，推送触发的记录会显示为自动部署并带 commit 信息。 |
+
+补充说明：
+
+- 静态资源限制为单文件 ≤ 25 MiB、文件总数 ≤ 20,000，统计对象是 `dist` 目录；文章与图片规模增长后应关注文件数。
+- 同一分支的新提交会取代排队中的旧构建，无需手动取消。
+- [astro.config.mjs](./astro.config.mjs) 的 `site` 目前仍是 `https://fuwari.vercel.app/`，会影响 `sitemap` 与 `rss.xml` 的绝对地址，正式启用自定义域名前应改为实际域名。
 
 如果你要切换到其他平台，主要需要调整：
 
