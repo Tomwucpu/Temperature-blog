@@ -31,11 +31,11 @@ const { url } = Astro.props;
 
             if (!(window as any)[cacheKey]) {
                 // 如果页面首次初始化请求，则发起一次获取请求
-                const globalWorkerUrl = `https://umami.temperaturetw.top/?url=/posts/`;
+                const globalWorkerUrl = '/api/umami/?type=pages&search=/posts/';
 
                 (window as any)[cacheKey] = fetch(globalWorkerUrl, {
                     method: 'GET',
-                    headers: { 'Content-Type': 'application/json' }
+                    headers: { Accept: 'application/json' }
                 }).then(res => {
                     if (!res.ok) throw new Error('网络请求失败');
                     return res.json();
@@ -48,9 +48,21 @@ const { url } = Astro.props;
                 let pageviews = 0;
                 let visits = 0;
 
+                // 中文路径在 Umami 中可能以编码形式保存，比对前统一解码
+                const normalizePath = (p: string) => {
+                    try {
+                        return decodeURIComponent(p);
+                    } catch {
+                        return p;
+                    }
+                };
+
                 // 在返回的全体对象字典 / 数组中寻找符合当前卡片 url 的那项
                 if (Array.isArray(dataList)) {
-                    const matchedUrl = dataList.find((item: any) => item.name === url);
+                    const targetPath = normalizePath(url);
+                    const matchedUrl = dataList.find(
+                        (item: any) => normalizePath(item.name || '') === targetPath
+                    );
                     if (matchedUrl) {
                         pageviews = matchedUrl.pageviews || 0;
                         visits = matchedUrl.visits || 0;

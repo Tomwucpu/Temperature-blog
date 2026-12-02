@@ -39,12 +39,13 @@ const { class: className, style } = Astro.props;
 <script>
     import { animateValue } from '@utils/animation-utils';
 
-    const PROXY_URL = 'https://umami.temperaturetw.top';
+    // 走站内服务端代理（src/pages/api/umami.ts），API Key 保存在 Cloudflare 环境变量中
+    const STATS_URL = '/api/umami/?type=stats';
 
-    fetch(PROXY_URL, {
+    fetch(STATS_URL, {
         method: 'GET',
         headers: {
-            'Content-Type': 'application/json'
+            Accept: 'application/json'
         }
     })
     .then(res => {
