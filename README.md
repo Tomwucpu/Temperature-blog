@@ -196,7 +196,7 @@ lang: ''
 在 Cloudflare 控制台完成一次接入，配置会保存在 Worker 上：
 
 1. 进入 **Workers & Pages** → 选择 Worker `temperature-blog`（名称需与 [wrangler.jsonc](./wrangler.jsonc) 的 `name` 一致）→ **Settings** → **Build**。
-2. 点击 **Connect**，授权 GitHub 并选择仓库 `Tomwucpu/Temperature`。
+2. 点击 **Connect**，授权 GitHub 并选择仓库 `Tomwucpu/Temperature-blog`（仓库已从 `Temperature` 改名，旧地址会自动重定向）。
 3. 填写构建参数：
 
 | 配置项 | 值 |
