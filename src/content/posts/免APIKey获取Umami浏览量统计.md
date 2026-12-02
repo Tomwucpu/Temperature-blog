@@ -3,13 +3,13 @@ title: 免API Key获取Umami浏览量统计
 published: 2026-12-02
 description: '用公开分享令牌给自己的博客接入 Umami 浏览量统计，一分钱不花'
 image: ''
-tags: ["Umami","教程","api","Astro","Cloudflare"]
+tags: ["Umami","教程","api","Astro"]
 category: 'Umami教程'
 draft: false 
 lang: 'zh-CN'
 ---
 
-# 一、原本的API Key 方案不可用
+# 一、原本的免费版 API Key 方案不可用
 
 **API 访问变成了付费功能。** Umami Cloud 目前的 Hobby 免费档给的是每月 10 万事件、1 个网站、6 个月数据留存，**不包含 API 访问**
 
@@ -39,7 +39,7 @@ Umami 是一款开源、隐私优先的网站统计分析工具。
 
 ## 1. 注册并添加网站
 
-打开 [Umami Cloud](https://cloud.umami.is/)，有账号登录，没账号注册。进来之后右上角可以先把界面切成中文，再点`+ 添加网站`。
+打开 [Umami Cloud](https://cloud.umami.is/)，有账号登录，没账号注册。进来之后右上角可以先把界面切成中文，再点 `+ 添加网站` 。
 
 ![添加网站](./assets/Umami网站、文章浏览量统计/image-20260305162325083.png)
 
@@ -81,7 +81,7 @@ Umami 是一款开源、隐私优先的网站统计分析工具。
 
 ## 1. 创建分享链接
 
-进入网站详情页，往下拉到`分享`区块，点`+ 添加`，就会生成一条公开链接：
+进入网站详情页，往下拉到 `分享` 区块，点 `+ 添加` ，就会生成一条公开链接：
 
 ![创建分享链接](./assets/Umami网站、文章浏览量统计/image-20260305164558334.png)
 
@@ -159,13 +159,13 @@ curl "https://gateway-us.umami.is/api/websites/8cb717a8-418f-4347-bea6-0eda398b8
 
 - `startAt` / `endAt`：起止时间，**毫秒级**时间戳。`startAt=0` 表示不限起始时间。
 - `x-umami-share-token`：上一步换来的 JWT，**必带**。
-- `x-umami-share-context: 1`：告诉服务端`我这是分享上下文`，**必带**，少一个就 401。
+- `x-umami-share-context: 1`：告诉服务端 `我这是分享上下文` ，**必带**，少一个就 401。
 - `type=path`：按页面路径聚合。
-- `search`：路径过滤，注意要 `encodeURIComponent`，否则 `/posts/` 里的斜杠会被当成参数分隔符。
+- `search`：路径过滤，注意要 `encodeURIComponent` ，否则 `/posts/` 里的斜杠会被当成参数分隔符。
 
 > [!NOTE]
 >
-> 网关是分区域的：美区 `gateway-us.umami.is`，欧区 `gateway-eu.umami.is`。注册时选的区域不同，域名也不同。另外 token 是签过名的 JWT，会过期，过期后重新走一次第一步即可。
+> 网关是分区域的：美区 `gateway-us.umami.is` ，欧区 `gateway-eu.umami.is` 。注册时选的区域不同，域名也不同。另外 token 是签过名的 JWT，会过期，过期后重新走一次第一步即可。
 
 # 五、第三步：写一个自己的统计代理
 
@@ -177,7 +177,7 @@ curl "https://gateway-us.umami.is/api/websites/8cb717a8-418f-4347-bea6-0eda398b8
 2. **能缓存。** token 可以缓存 10 分钟，数据可以缓存 5 分钟，避免每个访客都把请求打到 Umami。
 3. **好换、好关。** shareId 放环境变量里，换站点、换分享只改一处；哪天不想展示了，删掉变量即可，不用动前端代码。
 
-本文的实现跑在 Astro 5 + Cloudflare Workers 上，一个 API Route 就够了。其他框架思路一样：Node/Express 写个 `/api/umami`、Vercel 写个 `api/umami.ts`，代码几乎照搬。
+本文的实现跑在 Astro 5 + Cloudflare Workers 上，一个 API Route 就够了。其他框架思路一样：Node/Express 写个 `/api/umami` 、Vercel 写个 `api/umami.ts` ，代码几乎照搬。
 
 ## 2. 新建 `src/pages/api/umami.ts`
 
@@ -311,7 +311,7 @@ pnpm dev
 # http://localhost:4321/api/umami/?type=stats
 ```
 
-看到 JSON 就说明整条链路通了。如果返回 502，先看 `detail` 字段——多半是 shareId 填错，或者分享被删了。
+看到 JSON 就说明整条链路通了。如果返回 502，先看  `detail` 字段——多半是 shareId 填错，或者分享被删了。
 
 # 六、第四步：把数字显示到页面上
 
@@ -373,7 +373,7 @@ const { class: className, style } = Astro.props;
 
 > [!TIP]
 >
-> 外层 `WidgetLayout` 是本站主题自带的侧边栏卡片容器，你的主题没有的话，换成任意 `div` 即可，样式自己写。如果主题里有数字滚动动画的工具（比如 `animateValue`），把直接赋值换过去会更好看。
+> 外层 `WidgetLayout` 是本站主题自带的侧边栏卡片容器，你的主题没有的话，换成任意 `div` 即可，样式自己写。如果主题里有数字滚动动画的工具（比如 `animateValue` ），把直接赋值换过去会更好看。
 
 # 七、总结
 
@@ -381,7 +381,7 @@ const { class: className, style } = Astro.props;
 
 不花钱、不暴露密钥、数字还能自动更新。
 
-后面如果想把统计做得更有意思，这套接口还能继续用：比如做一个`热门文章 Top 10`列表（按 `pageviews` 排序取前十条）、给 RSS 或 OG 图动态写上阅读量，或者干脆把整份数据落进自己的数据库做长期留存，毕竟免费档只存 6 个月。
+后面如果想把统计做得更有意思，这套接口还能继续用：比如做一个 `热门文章 Top 10` 列表（按 `pageviews` 排序取前十条）、给 RSS 或 OG 图动态写上阅读量，或者干脆把整份数据落进自己的数据库做长期留存，毕竟免费档只存 6 个月。
 
 参考文档：
 
