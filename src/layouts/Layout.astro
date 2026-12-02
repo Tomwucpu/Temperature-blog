@@ -153,7 +153,8 @@ const bannerOffset =
 
 		<link rel="alternate" type="application/rss+xml" title={profileConfig.name} href={`${Astro.site}rss.xml`}/>
 
-		<!-- Umami 分析脚本 -->
+		<!-- Umami 分析脚本：auto-track 关闭，由 Layout 内的 trackUmamiPageview() 显式上报当前路径
+		     （Swup 切页不会让 auto-track 正确识别新 URL，详见脚本内注释） -->
 		<script defer src="https://cloud.umami.is/script.js" data-website-id="8cb717a8-418f-4347-bea6-0eda398b8d65" data-auto-track="false"></script>
 	</head>
 	<body class=" min-h-screen transition " class:list={[{"lg:is-home": isHomePage, "enable-banner": enableBanner}]}
@@ -224,6 +225,48 @@ import {
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT
 } from "../constants/constants";
 import { siteConfig } from '../config';
+
+/**
+ * Umami 页面浏览上报（适配 Swup 的 SPA 环境）
+ *
+ * 为什么必须显式传 url：
+ * Umami 追踪脚本在 `data-auto-track="false"` 时不会接管 history.pushState / popstate，
+ * 它内部缓存的 url 停留在脚本首次加载时的 location.href。
+ * 此时直接调用 `umami.track()`，Swup 之后的每次跳转都会沿用入口页的地址上报，
+ * 表现为「所有访问都记在 / 这一条路径上」。
+ * 因此这里每次都显式带上当前 url 与 title，并对同一地址做去重，避免首次加载重复上报。
+ */
+let lastTrackedUrl: string | null = null;
+let umamiRetryTimer = 0;
+let umamiRetryCount = 0;
+
+function trackUmamiPageview() {
+	const umami = (window as any).umami;
+	if (typeof umami?.track !== 'function') {
+		// 追踪脚本可能尚未加载完成（defer 或 CDN 延迟），短暂重试
+		if (umamiRetryTimer === 0 && umamiRetryCount < 40) {
+			umamiRetryCount++;
+			umamiRetryTimer = window.setTimeout(() => {
+				umamiRetryTimer = 0;
+				trackUmamiPageview();
+			}, 300);
+		}
+		return;
+	}
+
+	const currentPath = window.location.pathname + window.location.search;
+	if (currentPath === lastTrackedUrl) {
+		return;
+	}
+	lastTrackedUrl = currentPath;
+
+	// url 传完整地址，与 Umami 脚本自身的默认行为保持一致（服务端会归一化为路径）
+	umami.track((props: Record<string, unknown>) => ({
+		...props,
+		url: window.location.href,
+		title: document.title,
+	}));
+}
 
 /* Preload fonts */
 // (async function() {
@@ -451,10 +494,8 @@ const setup = () => {
 			heightExtend.classList.remove('hidden')
 		}
         
-        // 当 Swup 完成页面替换并准备显示新页面时，手动触发一条 Umami 数据
-        if ((window as any).umami) {
-            (window as any).umami.track();
-        }
+        // 当 Swup 完成页面替换并准备显示新页面时，上报一次浏览量（显式带 url）
+        trackUmamiPageview();
 	});
 	window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
 		setTimeout(() => {
@@ -477,17 +518,8 @@ if (window?.swup?.hooks) {
 	document.addEventListener('swup:enable', setup)
 }
 
-// 首次打开网页时，手动触发一次追踪（兼容异步加载延迟）
-let umamiCheckCount = 0;
-const trackInitialPageview = () => {
-    if ((window as any).umami) {
-        (window as any).umami.track();
-    } else if (umamiCheckCount < 30) {
-        umamiCheckCount++;
-        setTimeout(trackInitialPageview, 300);
-    }
-};
-trackInitialPageview();
+// 首次打开网页时上报一次（脚本异步加载，内部自带重试；与 Swup 的 page:view 互斥去重）
+trackUmamiPageview();
 
 let backToTopBtn: HTMLElement | null = null;
 let scrollToCommentsBtn: HTMLElement | null = null;
